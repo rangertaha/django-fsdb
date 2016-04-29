@@ -4,5 +4,5 @@ from .views import *
 
 
 urlpatterns = [
-    url(r'^$', MenuView.as_view()),
+    #url(r'^$', MenuView.as_view()),
 ]
