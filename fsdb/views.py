@@ -1,15 +1,16 @@
-# -*- coding: utf-8 -*-
 import csv
 
-from django.utils.six.moves import range
 from django.http import HttpResponse
-from django.http import StreamingHttpResponse
-from django.views.generic import ListView, DetailView
+from django.views.generic import DetailView, ListView
 from rest_framework import viewsets
 
-from .models import Application, File, Category, System
-from .serializers import FileSerializer, SystemSerializer, \
-    CategorySerializer, ApplicationSerializer
+from .models import Application, Category, File, System
+from .serializers import (
+    ApplicationSerializer,
+    CategorySerializer,
+    FileSerializer,
+    SystemSerializer,
+)
 
 
 class ApplicationViewDetail(DetailView):
@@ -24,14 +25,13 @@ class FileViewDetail(DetailView):
     model = File
 
     def get_object(self, queryset=None):
-        return self.model.objects.get(
-            path=self.kwargs.get('path', ''))
+        return self.model.objects.get(path=self.kwargs.get("path", ""))
 
     def get_context_data(self, **kwargs):
-        context = super(FileViewDetail, self).get_context_data(**kwargs)
-        context['systems'] = System.objects.filter().distinct()
-        context['applications'] = Application.objects.filter().distinct()
-        context['categories'] = Category.objects.filter().distinct()
+        context = super().get_context_data(**kwargs)
+        context["systems"] = System.objects.filter().distinct()
+        context["applications"] = Application.objects.filter().distinct()
+        context["categories"] = Category.objects.filter().distinct()
         return context
 
 
@@ -40,18 +40,18 @@ class FileViewList(ListView):
     paginate_by = 10
 
     def get_queryset(self):
-        if self.request.GET.get('q'):
+        if self.request.GET.get("q"):
             return self.model.objects.filter(
-                active=True,
-                path__icontains=self.request.GET['q']).distinct()
+                active=True, path__icontains=self.request.GET["q"]
+            ).distinct()
         else:
             return self.model.objects.all()
 
     def get_context_data(self, **kwargs):
-        context = super(FileViewList, self).get_context_data(**kwargs)
-        context['systems'] = System.objects.filter().distinct()
-        context['applications'] = Application.objects.filter().distinct()
-        context['categories'] = Category.objects.filter().distinct()
+        context = super().get_context_data(**kwargs)
+        context["systems"] = System.objects.filter().distinct()
+        context["applications"] = Application.objects.filter().distinct()
+        context["categories"] = Category.objects.filter().distinct()
         return context
 
 
@@ -75,7 +75,8 @@ class FileAPIViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows users to be viewed or edited.
     """
-    queryset = File.objects.all().order_by('-rank')
+
+    queryset = File.objects.all().order_by("-rank")
     serializer_class = FileSerializer
 
 
@@ -83,6 +84,7 @@ class SystemAPIViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows users to b
     """
+
     queryset = System.objects.all()
     serializer_class = SystemSerializer
 
@@ -91,6 +93,7 @@ class CategoryAPIViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows users to b
     """
+
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
 
@@ -99,21 +102,30 @@ class ApplicationAPIViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows users to b
     """
+
     queryset = Application.objects.all()
     serializer_class = ApplicationSerializer
 
 
-
-
 def csv_download(request):
-    response = HttpResponse(content_type='text/csv')
-    response['Content-Disposition'] = 'attachment; filename="filelist.csv"'
+    response = HttpResponse(content_type="text/csv")
+    response["Content-Disposition"] = 'attachment; filename="filelist.csv"'
 
     writer = csv.writer(response)
     for f in File.objects.all():
         categories = [c.name for c in f.categories.all()]
         applications = [a.name for a in f.applications.all()]
 
-        writer.writerow([f.rank, f.path, f.name, f.system, ','.join(applications), ','.join(categories), f.description.encode('utf-8')])
+        writer.writerow(
+            [
+                f.rank,
+                f.path,
+                f.name,
+                f.system,
+                ",".join(applications),
+                ",".join(categories),
+                f.description,
+            ]
+        )
 
     return response

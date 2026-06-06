@@ -1,36 +1,32 @@
-# -*- coding: utf-8 -*-
-from django.conf.urls import url, include
+from django.urls import include, re_path
 from rest_framework import routers
 
-from .views import FileViewDetail, FileViewList, SystemViewList, \
-    SystemViewDetail, FileAPIViewSet, SystemAPIViewSet, \
-    ApplicationAPIViewSet, CategoryAPIViewSet, csv_download
+from .views import (
+    ApplicationAPIViewSet,
+    CategoryAPIViewSet,
+    FileAPIViewSet,
+    FileViewDetail,
+    FileViewList,
+    SystemAPIViewSet,
+    SystemViewDetail,
+    SystemViewList,
+    csv_download,
+)
 
 router = routers.DefaultRouter()
-router.register(r'files', FileAPIViewSet)
-router.register(r'systems', SystemAPIViewSet)
-router.register(r'applications', ApplicationAPIViewSet)
-router.register(r'categories', CategoryAPIViewSet)
+router.register(r"files", FileAPIViewSet)
+router.register(r"systems", SystemAPIViewSet)
+router.register(r"applications", ApplicationAPIViewSet)
+router.register(r"categories", CategoryAPIViewSet)
 
 
 urlpatterns = [
-    url(r'^api/', include(router.urls)),
-    # Categories
-    # Directories
-
+    re_path(r"^api/", include(router.urls)),
     # Systems
-    url(r'^system$', SystemViewList.as_view(), name='fsdb-system-list'),
-    url(r'^system/(?P<slug>.*)$', SystemViewDetail.as_view(), name='fsdb-system-detail'),
-
+    re_path(r"^system$", SystemViewList.as_view(), name="fsdb-system-list"),
+    re_path(r"^system/(?P<slug>.*)$", SystemViewDetail.as_view(), name="fsdb-system-detail"),
     # Files
-    url(r'^filelist.csv$', csv_download, name='fsdb-csv-download'),
-    url(r'^$', FileViewList.as_view(), name='fsdb-file-list'),
-    url(r'^(?P<path>.*)$', FileViewDetail.as_view(), name='fsdb-file-detail'),
-
-
-
-
+    re_path(r"^filelist.csv$", csv_download, name="fsdb-csv-download"),
+    re_path(r"^$", FileViewList.as_view(), name="fsdb-file-list"),
+    re_path(r"^(?P<path>.*)$", FileViewDetail.as_view(), name="fsdb-file-detail"),
 ]
-
-
-

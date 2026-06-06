@@ -1,16 +1,10 @@
-# -*- coding:utf-8 -*-
-"""
+"""Recompute and store cached file counts for systems, applications and categories."""
 
-"""
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import BaseCommand
 
 
 class Command(BaseCommand):
-    help = ''
-
-    def add_arguments(self, parser):
-        #parser.add_argument('poll_id', nargs='+', type=int)
-        pass
+    help = "Recompute cached file counts for systems, applications and categories."
 
     def handle(self, *args, **options):
         pass

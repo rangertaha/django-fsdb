@@ -1,8 +1,8 @@
-recursive-include docs *
 recursive-include fsdb/templates *
+include fsdb/py.typed
 
 include LICENSE
-include README
-include *.txt
+include README.md
+include CHANGELOG.md
 
-prune example/
+prune example
