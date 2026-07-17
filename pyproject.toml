@@ -7,14 +7,15 @@ name = "django-fsdb"
 version = "0.0.1"
 description = "A reusable Django app for cataloging filesystem files, the systems and applications that own them, and ranking which are important."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Rangertaha", email = "rangertaha@gmail.com" }]
 keywords = ["django", "filesystem", "database", "catalog", "rest"]
 dependencies = [
-    "Django>=5.2",
-    "djangorestframework>=3.15",
+    # Track the Django 5.2 LTS line (supported until April 2028).
+    "Django>=5.2,<6.0",
+    "djangorestframework>=3.16",
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -24,10 +25,9 @@ classifiers = [
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Internet :: WWW/HTTP",
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
@@ -39,7 +39,14 @@ Issues = "https://github.com/rangertaha/django-fsdb/issues"
 Changelog = "https://github.com/rangertaha/django-fsdb/blob/master/CHANGELOG.md"
 
 [project.optional-dependencies]
-dev = ["ruff", "mypy", "django-stubs"]
+dev = [
+    "ruff",
+    "mypy",
+    "django-stubs~=5.2.0",
+    "pytest",
+    "pytest-django",
+    "pytest-cov",
+]
 
 [tool.setuptools.packages.find]
 include = ["fsdb*"]
@@ -50,7 +57,7 @@ fsdb = ["templates/**/*", "py.typed"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py312"
 extend-exclude = ["migrations"]
 
 [tool.ruff.lint]
@@ -59,7 +66,24 @@ select = ["E", "F", "I", "UP", "B", "C4"]
 # predate this guidance and changing it would alter stored-value semantics.
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.12"
+plugins = ["mypy_django_plugin.main"]
+mypy_path = "example"
 ignore_missing_imports = true
 warn_unused_ignores = true
 exclude = ['example/', 'build/', '.*/migrations/.*']
+
+[tool.django-stubs]
+django_settings_module = "settings"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "tests.settings"
+testpaths = ["tests"]
+addopts = "--cov=fsdb --cov-report=term-missing"
+
+[tool.coverage.run]
+source = ["fsdb"]
+omit = ["fsdb/migrations/*"]
+
+[tool.coverage.report]
+show_missing = true
