@@ -5,7 +5,7 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## Unreleased
 
 ### Changed
 
@@ -53,13 +53,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Renamed the duplicated `slugify_system_name` signal receiver for `Category` to
   `slugify_category_name`.
 
-## [0.0.1] - 2016-04-27
+## 0.0.1 - 2016-04-27
 
 ### Added
 
 - Initial release: `System`, `Application`, `Category`, and `File` models with a
   Django admin, server-rendered list/detail views, a Django REST Framework API,
   and CSV export.
-
-[Unreleased]: https://github.com/rangertaha/django-fsdb/compare/v0.0.1...HEAD
-[0.0.1]: https://github.com/rangertaha/django-fsdb/releases/tag/v0.0.1

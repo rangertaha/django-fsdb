@@ -1,5 +1,6 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+# >=77 is needed for the PEP 639 SPDX `license` / `license-files` fields.
+requires = ["setuptools>=77.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -66,6 +67,7 @@ select = ["E", "F", "I", "UP", "B", "C4"]
 # predate this guidance and changing it would alter stored-value semantics.
 
 [tool.mypy]
+files = ["fsdb"]
 python_version = "3.12"
 plugins = ["mypy_django_plugin.main"]
 mypy_path = "example"
@@ -78,6 +80,7 @@ django_settings_module = "settings"
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "tests.settings"
+pythonpath = ["."]
 testpaths = ["tests"]
 addopts = "--cov=fsdb --cov-report=term-missing"
 

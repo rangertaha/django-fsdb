@@ -6,3 +6,4 @@ include README.md
 include CHANGELOG.md
 
 prune example
+prune tests
