@@ -36,6 +36,13 @@ class TestFileEndpoint:
         assert record["applications"] == ["firefox:1.0"]
         assert record["categories"] == ["Config"]
 
+    def test_create_without_system(self, client):
+        response = client.post("/api/files/", {"rank": 3, "description": "no owner"})
+        assert response.status_code == 201
+        file = File.objects.get()
+        assert file.system is None
+        assert file.rank == 3
+
     def test_list_is_ordered_by_rank_descending(self, client, catalog):
         low = File.objects.create(system=catalog["system"], path="etc/passwd", rank=1)
         high = File.objects.create(system=catalog["system"], path="etc/shadow", rank=9)

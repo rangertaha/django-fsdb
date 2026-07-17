@@ -1,5 +1,5 @@
 from django.db import models
-from django.db.models.signals import pre_save
+from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 from django.template.defaultfilters import slugify
 from django.utils.translation import gettext_lazy as _
@@ -96,7 +96,9 @@ class File(models.Model):
     rank = models.IntegerField(blank=True, null=True)
     type = models.CharField(max_length=48, choices=FILE_TYPES, blank=True, null=True)
     icon = models.CharField(max_length=32, choices=ICONS, blank=True, null=True)
-    system = models.ForeignKey(System, on_delete=models.CASCADE, blank=True, related_name="files")
+    system = models.ForeignKey(
+        System, on_delete=models.CASCADE, blank=True, null=True, related_name="files"
+    )
     applications = models.ManyToManyField(Application, blank=True, related_name="files")
     categories = models.ManyToManyField(Category, blank=True, related_name="files")
     permissions = models.CharField(max_length=512, blank=True, null=True)
@@ -106,8 +108,8 @@ class File(models.Model):
     description = models.TextField(blank=True, null=True)
 
     # Metadata
-    created = models.DateTimeField(_("Created"), auto_now=True, auto_now_add=False)
-    updated = models.DateTimeField(_("Updated"), auto_now=False, auto_now_add=True)
+    created = models.DateTimeField(_("Created"), auto_now_add=True)
+    updated = models.DateTimeField(_("Updated"), auto_now=True)
     active = models.BooleanField(_("Active"), default=False)
 
     class Meta:
@@ -117,10 +119,11 @@ class File(models.Model):
         return self.path
 
 
-@receiver(pre_save, sender=File)
-def pre_file(sender, **kwargs):
+@receiver(post_save, sender=File)
+def update_system_count(sender, **kwargs):
     file = kwargs["instance"]
-    file.system.update_count()
+    if file.system is not None:
+        file.system.update_count()
 
 
 @receiver(pre_save, sender=System)

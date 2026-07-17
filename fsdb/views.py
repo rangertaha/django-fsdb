@@ -1,6 +1,7 @@
 import csv
 
 from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
 from django.views.generic import DetailView, ListView
 from rest_framework import viewsets
 
@@ -25,7 +26,7 @@ class FileViewDetail(DetailView):
     model = File
 
     def get_object(self, queryset=None):
-        return self.model.objects.get(path=self.kwargs.get("path", ""))
+        return get_object_or_404(self.model, path=self.kwargs.get("path", ""))
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

@@ -120,16 +120,28 @@ class TestFile:
     def test_saving_a_file_refreshes_the_system_count(self):
         system = make_system()
         make_file(system, "etc/hosts")
-        # The pre_save signal recomputes the count *before* the new row is
-        # inserted, so the stored count reflects previously saved files.
-        system.refresh_from_db()
-        assert system.count == 0
-        make_file(system, "etc/passwd")
         system.refresh_from_db()
         assert system.count == 1
+        make_file(system, "etc/passwd")
+        system.refresh_from_db()
+        assert system.count == 2
+
+    def test_saves_without_a_system(self):
+        file = File.objects.create(path="etc/hosts", name="hosts")
+        assert file.system is None
 
     def test_timestamps_are_set_on_create(self):
         system = make_system()
         file = make_file(system)
         assert file.created is not None
         assert file.updated is not None
+
+    def test_created_is_stable_and_updated_advances_on_save(self):
+        system = make_system()
+        file = make_file(system)
+        created, updated = file.created, file.updated
+        file.description = "changed"
+        file.save()
+        file.refresh_from_db()
+        assert file.created == created
+        assert file.updated > updated

@@ -24,4 +24,4 @@ class CategoryAdmin(admin.ModelAdmin):
 @admin.register(File)
 class FileAdmin(admin.ModelAdmin):
     list_display = ("rank", "type", "path", "description")
-    search_fields = ("rank", "system", "permissions", "type", "description", "path")
+    search_fields = ("rank", "system__name", "permissions", "type", "description", "path")

@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- A full test suite (`tests/`, 53 tests) covering models, signals, views, the
+- A full test suite (`tests/`, 67 tests) covering models, signals, views, the
   REST API, the admin, forms, and the management command, run with
   pytest/pytest-django and coverage (pytest configuration in `pyproject.toml`,
   wired into CI).
@@ -38,6 +38,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Explicit `on_delete=CASCADE` on the `File.system` foreign key (now required by
   Django).
 - Initial database migration (`fsdb/migrations/0001_initial.py`).
+- Templates for the system, category, and application list/detail views
+  (`fsdb/system_list.html`, `fsdb/system_detail.html`, `fsdb/category_list.html`,
+  `fsdb/category_detail.html`, `fsdb/application_list.html`,
+  `fsdb/application_detail.html`); these views previously crashed with
+  `TemplateDoesNotExist`.
 - `py.typed` marker, Ruff lint/format configuration, and mypy configuration.
 - Expanded README with badges, install/quickstart, usage, and development docs.
 
@@ -50,6 +55,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Swapped `File.created`/`File.updated` timestamp semantics: `created` now uses
+  `auto_now_add` (set once on insert) and `updated` uses `auto_now` (refreshed
+  on every save) instead of the reverse
+  (`fsdb/migrations/0002_alter_file_created_alter_file_system_and_more.py`).
+- The cached `System.count` is now recomputed in a `post_save` signal, so it
+  includes the file being saved (previously the `pre_save` recount ran before
+  the insert and was off by one).
+- `File.system` is now `null=True` (matching its `blank=True`), so files can be
+  saved without a system and `POST /api/files/` can create records; the count
+  signal skips files that have no system.
+- The file detail view returns HTTP 404 for unknown paths instead of crashing
+  with an unhandled `File.DoesNotExist` (HTTP 500).
+- `FileAdmin.search_fields` referenced the `system` foreign key without a
+  lookup, which made admin search crash; it now searches `system__name`.
 - Renamed the duplicated `slugify_system_name` signal receiver for `Category` to
   `slugify_category_name`.
 

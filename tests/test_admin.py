@@ -41,3 +41,14 @@ def test_changelists_render(admin_client, url_name):
     File.objects.create(system=system, path="etc/hosts")
     response = admin_client.get(reverse(url_name))
     assert response.status_code == 200
+
+
+def test_file_search_matches_on_system_name(admin_client):
+    linux = System.objects.create(name="Linux")
+    windows = System.objects.create(name="Windows")
+    File.objects.create(system=linux, path="etc/hosts")
+    File.objects.create(system=windows, path="C:/Windows/System32/drivers/etc/hosts")
+
+    response = admin_client.get(reverse("admin:fsdb_file_changelist"), {"q": "Linux"})
+    assert response.status_code == 200
+    assert list(response.context["cl"].queryset.values_list("path", flat=True)) == ["etc/hosts"]

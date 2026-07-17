@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block navbar %}{% include 'snippets/navbar.html' %}{% endblock %}
+
+{% block breadcrumb %}
+    <ol class="breadcrumb">
+        <li><a href="/">Apps</a></li>
+        <li><a href="{% url 'fsdb-system-list' %}">Systems</a></li>
+    </ol>
+{% endblock %}
+
+{% block content %}
+    <h1>Systems</h1>
+    <div class="list-group">
+        {% for obj in object_list %}
+            <div class="media">
+                <div class="media-body">
+                    <h4 class="media-heading">
+                        <i class="fa {{ obj.icon }}" aria-hidden="true"></i>&nbsp;
+                        <a href="{% url 'fsdb-system-detail' obj.slug %}">{{ obj.name }}</a>
+                        <span class="badge">{{ obj.count }}</span>
+                    </h4>
+                    {{ obj.description }}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}

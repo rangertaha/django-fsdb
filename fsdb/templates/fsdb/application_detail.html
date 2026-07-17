@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block navbar %}{% include 'snippets/navbar.html' %}{% endblock %}
+
+{% block breadcrumb %}
+    <ol class="breadcrumb">
+        <li><a href="/">Apps</a></li>
+        <li>Applications</li>
+    </ol>
+{% endblock %}
+
+{% block content %}
+    <div class="page-header">
+        <h1><i class="fa {{ object.icon }}" aria-hidden="true"></i>&nbsp;{{ object.name }}
+            <span class="badge">{{ object.count }}</span></h1>
+        <h2><small style="font-size: 14px;">{{ object.version }}</small></h2>
+    </div>
+    <p>{{ object.description }}</p>
+
+    <div class="list-group">
+        {% for obj in object.files.all %}
+            <p class="text-muted" style="margin-bottom: 2px;">
+                <a href="{% url 'fsdb-file-detail' obj.path %}">{{ obj.path }}</a>
+            </p>
+        {% endfor %}
+    </div>
+{% endblock %}
