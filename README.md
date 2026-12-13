@@ -75,7 +75,7 @@ Requires Python 3.12+ and Django 5.2 (LTS).
 
 ## Usage
 
-The app exposes four models — `System`, `Application`, `Category`, and `File` —
+The app exposes four models (`System`, `Application`, `Category`, and `File`)
 which you can populate through the Django admin or the REST API.
 
 ### Web pages
