@@ -61,9 +61,9 @@
                 </div>
                 <div class="media-body">
                     <h4 class="media-heading"><i class="fa {{ obj.icon }}" aria-hidden="true"></i>&nbsp;
-                        {% for sys in obj.systems.all %}
-                            <i class="fa {{ sys.icon }}" aria-hidden="true"></i>&nbsp;
-                        {% endfor %}
+                        {% if obj.system %}
+                            <i class="fa {{ obj.system.icon }}" aria-hidden="true"></i>&nbsp;
+                        {% endif %}
                         <a href="{% url 'fsdb-file-detail' obj.path %}">{{ obj.name }}</a>
                         {% for app in obj.applications.all %}
                             <i class="fa {{ app.icon }} pull-right" aria-hidden="true"></i>&nbsp;
