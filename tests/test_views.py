@@ -32,6 +32,12 @@ class TestFileList:
         assert "fsdb/file_list.html" in [t.name for t in response.templates]
         assert list(response.context["object_list"]) == list(File.objects.all())
 
+    def test_shows_the_system_icon(self, client):
+        system = System.objects.create(name="Linux", icon="fa-linux")
+        File.objects.create(system=system, path="etc/hosts", name="hosts")
+        response = client.get(reverse("fsdb-file-list"))
+        assert b'class="fa fa-linux"' in response.content
+
     def test_context_includes_sidebar_collections(self, client, system):
         app = Application.objects.create(name="firefox")
         category = Category.objects.create(name="Config")
