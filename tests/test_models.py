@@ -22,6 +22,10 @@ class TestSubscriber:
         subscriber = Subscriber.objects.create(name="Alice", email="alice@example.com")
         assert str(subscriber) == "Alice"
 
+    def test_str_without_name_falls_back_to_email(self):
+        assert str(Subscriber.objects.create(email="alice@example.com")) == "alice@example.com"
+        assert str(Subscriber()) == ""
+
     def test_email_is_unique(self):
         Subscriber.objects.create(name="Alice", email="alice@example.com")
         with pytest.raises(IntegrityError):
@@ -39,6 +43,12 @@ class TestSystem:
     def test_explicit_slug_is_preserved(self):
         system = make_system("Arch Linux", slug="btw")
         assert system.slug == "btw"
+
+    def test_several_systems_without_names(self):
+        first = System.objects.create()
+        second = System.objects.create()
+        assert first.slug is None and second.slug is None
+        assert str(first) == ""
 
     def test_update_count_stores_number_of_files(self):
         system = make_system()
@@ -58,6 +68,10 @@ class TestApplication:
     def test_str_combines_name_and_version(self):
         app = Application.objects.create(name="firefox", version="1.0")
         assert str(app) == "firefox:1.0"
+
+    def test_str_skips_missing_version_and_name(self):
+        assert str(Application(name="firefox")) == "firefox"
+        assert str(Application()) == ""
 
     def test_update_count_stores_number_of_files(self):
         system = make_system()
@@ -82,6 +96,12 @@ class TestCategory:
         category = Category.objects.create(name="Web Browsers", slug="www")
         assert category.slug == "www"
 
+    def test_several_categories_without_names(self):
+        first = Category.objects.create()
+        second = Category.objects.create()
+        assert first.slug is None and second.slug is None
+        assert str(first) == ""
+
     def test_update_count_stores_number_of_files(self):
         system = make_system()
         category = Category.objects.create(name="Logs")
@@ -105,6 +125,10 @@ class TestFile:
     def test_str_returns_path(self):
         system = make_system()
         assert str(make_file(system, "etc/hosts")) == "etc/hosts"
+
+    def test_str_without_path_falls_back_to_name(self):
+        assert str(File(name="hosts")) == "hosts"
+        assert str(File()) == ""
 
     def test_ordered_by_rank_descending(self):
         system = make_system()

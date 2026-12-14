@@ -38,8 +38,8 @@ class Subscriber(models.Model):
     name = models.CharField(max_length=132, blank=True, null=True)
     email = models.CharField(max_length=132, blank=True, null=True, unique=True)
 
-    def __str__(self):
-        return self.name
+    def __str__(self) -> str:
+        return self.name or self.email or ""
 
 
 class System(models.Model):
@@ -49,8 +49,8 @@ class System(models.Model):
     description = models.TextField(blank=True, null=True)
     count = models.IntegerField(default=0)
 
-    def __str__(self):
-        return self.name
+    def __str__(self) -> str:
+        return self.name or ""
 
     def update_count(self):
         self.count = len(self.files.all())
@@ -64,8 +64,8 @@ class Application(models.Model):
     description = models.TextField(blank=True, null=True)
     count = models.IntegerField(default=0)
 
-    def __str__(self):
-        return f"{self.name}:{self.version}"
+    def __str__(self) -> str:
+        return ":".join(part for part in (self.name, self.version) if part)
 
     def update_count(self):
         self.count = len(self.files.all())
@@ -84,8 +84,8 @@ class Category(models.Model):
         ordering = ("-rank",)
         verbose_name_plural = "Categories"
 
-    def __str__(self):
-        return self.name
+    def __str__(self) -> str:
+        return self.name or ""
 
     def update_count(self):
         self.count = len(self.files.all())
@@ -115,8 +115,8 @@ class File(models.Model):
     class Meta:
         ordering = ("-rank",)
 
-    def __str__(self):
-        return self.path
+    def __str__(self) -> str:
+        return self.path or self.name or ""
 
 
 @receiver(post_save, sender=File)
@@ -129,12 +129,12 @@ def update_system_count(sender, **kwargs):
 @receiver(pre_save, sender=System)
 def slugify_system_name(sender, **kwargs):
     system = kwargs["instance"]
-    if not system.slug:
+    if not system.slug and system.name:
         system.slug = slugify(system.name)
 
 
 @receiver(pre_save, sender=Category)
 def slugify_category_name(sender, **kwargs):
     category = kwargs["instance"]
-    if not category.slug:
+    if not category.slug and category.name:
         category.slug = slugify(category.name)
