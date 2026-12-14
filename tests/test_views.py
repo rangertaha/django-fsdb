@@ -161,3 +161,13 @@ class TestCsvDownload:
         response = client.get(reverse("fsdb-csv-download"))
         assert response.status_code == 200
         assert response.content == b""
+
+    def test_records_without_names_are_exported(self, client):
+        file = File.objects.create(system=System.objects.create(), path="etc/hosts")
+        file.applications.add(Application.objects.create(), Application.objects.create(name="vim"))
+        file.categories.add(Category.objects.create())
+
+        response = client.get(reverse("fsdb-csv-download"))
+        assert response.status_code == 200
+        rows = list(csv.reader(io.StringIO(response.content.decode())))
+        assert rows == [["", "etc/hosts", "", "", "vim", "", ""]]

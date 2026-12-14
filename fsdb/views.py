@@ -114,8 +114,8 @@ def csv_download(request):
 
     writer = csv.writer(response)
     for f in File.objects.all():
-        categories = [c.name for c in f.categories.all()]
-        applications = [a.name for a in f.applications.all()]
+        categories = [c.name for c in f.categories.all() if c.name]
+        applications = [a.name for a in f.applications.all() if a.name]
 
         writer.writerow(
             [
