@@ -1,11 +1,10 @@
 [build-system]
-# >=77 is needed for the PEP 639 SPDX `license` / `license-files` fields.
-requires = ["setuptools>=77.0"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
 
 [project]
 name = "django-fsdb"
-version = "0.1.0"
+dynamic = ["version"]
 description = "A reusable Django app for cataloging filesystem files, the systems and applications that own them, and ranking which are important."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -14,9 +13,9 @@ license-files = ["LICENSE"]
 authors = [{ name = "Rangertaha", email = "rangertaha@gmail.com" }]
 keywords = ["django", "filesystem", "database", "catalog", "rest"]
 dependencies = [
-    # Track the Django 5.2 LTS line (supported until April 2028).
-    "Django>=5.2,<6.0",
-    "djangorestframework>=3.16",
+    # Django 5.2 is the LTS line, supported until April 2028.
+    "Django>=5.2.20,<6.0",
+    "djangorestframework>=3.18",
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -37,24 +36,36 @@ classifiers = [
 Homepage = "https://github.com/rangertaha/django-fsdb"
 Repository = "https://github.com/rangertaha/django-fsdb"
 Issues = "https://github.com/rangertaha/django-fsdb/issues"
+Documentation = "https://rangertaha.github.io/django-fsdb/"
 Changelog = "https://github.com/rangertaha/django-fsdb/blob/master/CHANGELOG.md"
 
 [project.optional-dependencies]
-dev = [
-    "ruff",
-    "mypy",
-    "django-stubs~=5.2.0",
-    "pytest",
-    "pytest-django",
-    "pytest-cov",
+docs = [
+    "sphinx>=8.2",
+    "furo>=2025.12.19",
+    "myst-parser>=4.0",
 ]
 
-[tool.setuptools.packages.find]
-include = ["fsdb*"]
-exclude = ["example*"]
+[dependency-groups]
+dev = [
+    "ruff>=0.17.7",
+    "django-stubs[compatible-mypy]>=5.2.9,<6.0",
+    "djangorestframework-stubs>=3.16",
+    "pytest>=9.2",
+    "pytest-django>=4.14",
+    "pytest-cov>=7.1",
+    "pip-audit>=2.10",
+]
 
-[tool.setuptools.package-data]
-fsdb = ["templates/**/*", "py.typed"]
+[tool.hatch.version]
+path = "fsdb/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["fsdb"]
+
+[tool.hatch.build.targets.sdist]
+include = ["fsdb", "tests", "docs", "CHANGELOG.md", "README.md", "LICENSE"]
+exclude = ["docs/_build"]
 
 [tool.ruff]
 line-length = 100
@@ -69,20 +80,21 @@ select = ["E", "F", "I", "UP", "B", "C4"]
 [tool.mypy]
 files = ["fsdb"]
 python_version = "3.12"
-plugins = ["mypy_django_plugin.main"]
-mypy_path = "example"
-ignore_missing_imports = true
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
 warn_unused_ignores = true
-exclude = ['example/', 'build/', '.*/migrations/.*']
+warn_redundant_casts = true
+check_untyped_defs = true
+exclude = ['.*/migrations/.*']
 
 [tool.django-stubs]
-django_settings_module = "settings"
+django_settings_module = "tests.settings"
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "tests.settings"
 pythonpath = ["."]
 testpaths = ["tests"]
 addopts = "--cov=fsdb --cov-report=term-missing"
+filterwarnings = ["error::DeprecationWarning"]
 
 [tool.coverage.run]
 source = ["fsdb"]
@@ -90,3 +102,4 @@ omit = ["fsdb/migrations/*"]
 
 [tool.coverage.report]
 show_missing = true
+fail_under = 80

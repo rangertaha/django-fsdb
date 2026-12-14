@@ -65,3 +65,13 @@ target/
 
 # IDEs
 .idea/
+
+# Virtualenvs and tool caches
+.venv/
+.mypy_cache/
+.ruff_cache/
+
+# Plans
+plans/
+PLAN.md
+*.plan.md
