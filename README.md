@@ -1,149 +1,124 @@
 # django-fsdb
 
 [![CI](https://github.com/rangertaha/django-fsdb/actions/workflows/ci.yml/badge.svg)](https://github.com/rangertaha/django-fsdb/actions/workflows/ci.yml)
-[![Python](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/)
-[![Django](https://img.shields.io/badge/django-5.2%20LTS-092E20.svg)](https://www.djangoproject.com/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Code style: Ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
+[![Coverage](https://img.shields.io/endpoint?url=https://rangertaha.github.io/django-fsdb/coverage.json)](https://github.com/rangertaha/django-fsdb/actions/workflows/pages.yml)
+[![PyPI](https://img.shields.io/pypi/v/django-fsdb)](https://pypi.org/project/django-fsdb/)
+[![Python](https://img.shields.io/pypi/pyversions/django-fsdb)](https://pypi.org/project/django-fsdb/)
+[![Docs](https://img.shields.io/badge/docs-github%20pages-blue)](https://rangertaha.github.io/django-fsdb/)
+[![License](https://img.shields.io/github/license/rangertaha/django-fsdb)](LICENSE)
 
-A reusable Django app for cataloging filesystem files the systems and
-applications that own them, the categories they belong to, and a rank for
-deciding which files are important.
+A reusable Django app for cataloging filesystem files, the systems and
+applications that own them, and ranking which are important.
 
-It ships Django models, an admin, server-rendered list/detail pages, a
-[Django REST Framework](https://www.django-rest-framework.org/) API, and a CSV
-export, so you can drop file metadata into any Django project and browse or query
-it immediately.
+* `System`, `Application`, `Category` and `File` models with a Django admin
+* List and detail pages for files and systems, with search
+* A [Django REST Framework](https://www.django-rest-framework.org/) API under `/api/`
+* CSV export of every file
+* Cached file counts on systems, applications and categories
 
-## Contents
+Docs: https://rangertaha.github.io/django-fsdb/
 
-- [Install](#install)
-- [Quickstart](#quickstart)
-- [Usage](#usage)
-- [Configuration](#configuration)
-- [Development](#development)
+## Requirements
 
-## Install
+* Python 3.12+
+* [Django](https://www.djangoproject.com/) 5.2 LTS
+* [Django REST Framework](https://www.django-rest-framework.org/) 3.18+
+
+## Installation
 
 ```bash
 pip install django-fsdb
 ```
 
-Or install the current source directly from GitHub:
-
-```bash
-pip install "git+https://github.com/rangertaha/django-fsdb.git"
-```
-
-Requires Python 3.12+ and Django 5.2 (LTS).
-
-## Quickstart
-
-1. Add the app and Django REST Framework to `INSTALLED_APPS`:
-
-   ```python
-   INSTALLED_APPS = [
-       # ...
-       "rest_framework",
-       "fsdb",
-   ]
-   ```
-
-2. Include the URLs in your project's `urls.py`:
-
-   ```python
-   from django.urls import include, re_path
-
-   urlpatterns = [
-       # ...
-       re_path(r"", include("fsdb.urls")),
-   ]
-   ```
-
-3. Create the database tables:
-
-   ```bash
-   python manage.py migrate
-   ```
-
-4. Start the server and browse to the file list at `/`, or the REST API at
-   `/api/`:
-
-   ```bash
-   python manage.py runserver
-   ```
-
-## Usage
-
-The app exposes four models (`System`, `Application`, `Category`, and `File`)
-which you can populate through the Django admin or the REST API.
-
-### Web pages
-
-| URL pattern        | View              | Name                 |
-| ------------------ | ----------------- | -------------------- |
-| `/`                | File list         | `fsdb-file-list`     |
-| `/<path>`          | File detail       | `fsdb-file-detail`   |
-| `/system`          | System list       | `fsdb-system-list`   |
-| `/system/<slug>`   | System detail     | `fsdb-system-detail` |
-| `/filelist.csv`    | CSV export        | `fsdb-csv-download`  |
-
-The file list supports search via a `?q=` query parameter and is paginated.
-
-### REST API
-
-A `DefaultRouter` is mounted under `/api/` with endpoints for each model:
-
-- `/api/files/`
-- `/api/systems/`
-- `/api/applications/`
-- `/api/categories/`
-
-### CSV export
-
-`GET /filelist.csv` returns a CSV with one row per file: rank, path, name,
-system, applications, categories, and description.
-
 ## Configuration
 
-`django-fsdb` works with Django and DRF defaults. To paginate or restrict the
-REST API, configure DRF as usual in your settings:
+Add the app and Django REST Framework to `INSTALLED_APPS`:
+
+```python
+INSTALLED_APPS = [
+    # ...
+    "rest_framework",
+    "fsdb",
+]
+```
+
+Include the URLs last in your `urls.py`, since they end with a catch-all for
+file paths:
+
+```python
+from django.contrib import admin
+from django.urls import include, path
+
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    path("", include("fsdb.urls")),
+]
+```
+
+Then create the tables:
+
+```bash
+python manage.py migrate
+```
+
+The templates extend your project's `base.html` and include
+`snippets/navbar.html`, `snippets/pagination.html` and `snippets/disqus.html`.
+See [Templates](https://rangertaha.github.io/django-fsdb/usage.html#templates)
+for a minimal set.
+
+The API uses your `REST_FRAMEWORK` settings. With the DRF defaults anyone can
+write to it, so set a permission class for anything that isn't local:
 
 ```python
 REST_FRAMEWORK = {
-    "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAdminUser",),
-    "PAGE_SIZE": 10,
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAdminUser"],
 }
+```
+
+## Usage
+
+Add files through the admin or the API:
+
+```bash
+curl -X POST -d path=/etc/hosts -d name=hosts http://localhost:8000/api/files/
+curl http://localhost:8000/api/files/
+```
+
+| URL              | Shows                                    |
+| ---------------- | ---------------------------------------- |
+| `/`              | Files, 10 per page, `?q=` to search      |
+| `/<path>`        | One file, looked up by its path          |
+| `/system`        | Systems                                  |
+| `/system/<slug>` | One system and its files                 |
+| `/filelist.csv`  | CSV export of every file                 |
+| `/api/`          | Files, systems, applications, categories |
+
+File counts are kept up to date by model signals. After bulk changes that
+skip signals, like `QuerySet.update()`, recount them:
+
+```bash
+python manage.py collect_fsdb_stats
 ```
 
 ## Development
 
-A runnable demo project lives in [`example/`](example/).
-
 ```bash
 git clone https://github.com/rangertaha/django-fsdb.git
 cd django-fsdb
-pip install -e ".[dev]"
-
-# Run the example project
-cd example
-python manage.py migrate
-python manage.py runserver
+uv sync --all-extras
+uv run pytest
 ```
 
-Run the test suite (pytest + pytest-django, with coverage) and the linters
-from the repository root:
+There's a demo project in [`example/`](example/):
 
 ```bash
-pytest
-ruff check .
-ruff format .
-mypy fsdb
+cd example
+uv run python manage.py migrate
+uv run python manage.py runserver
 ```
 
-The tests use an in-memory SQLite database and self-contained settings in
-[`tests/settings.py`](tests/settings.py); they never touch real data.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full set of checks.
 
 ## License
 
-Released under the [MIT License](LICENSE).
+[MIT](LICENSE)
