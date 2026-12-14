@@ -169,3 +169,95 @@ class TestFile:
         file.refresh_from_db()
         assert file.created == created
         assert file.updated > updated
+
+
+class TestCachedCounts:
+    def counts(self, *objs):
+        for obj in objs:
+            obj.refresh_from_db()
+        return [obj.count for obj in objs]
+
+    def test_moving_a_file_updates_both_systems(self):
+        linux, bsd = make_system("Linux"), make_system("OpenBSD")
+        file = make_file(linux)
+        assert self.counts(linux, bsd) == [1, 0]
+        file.system = bsd
+        file.save()
+        assert self.counts(linux, bsd) == [0, 1]
+        file.system = None
+        file.save()
+        assert self.counts(linux, bsd) == [0, 0]
+
+    def test_deleting_a_file_updates_all_counts(self):
+        system = make_system()
+        app = Application.objects.create(name="firefox")
+        category = Category.objects.create(name="Config")
+        file = make_file(system)
+        file.applications.add(app)
+        file.categories.add(category)
+        make_file(system, "etc/passwd").applications.add(app)
+        assert self.counts(system, app, category) == [2, 2, 1]
+        file.delete()
+        assert self.counts(system, app, category) == [1, 1, 0]
+
+    def test_deleting_a_system_with_files(self):
+        system = make_system()
+        app = Application.objects.create(name="firefox")
+        make_file(system).applications.add(app)
+        system.delete()
+        assert self.counts(app) == [0]
+        assert not File.objects.exists()
+
+    def test_adding_and_removing_applications(self):
+        file = make_file(make_system())
+        firefox = Application.objects.create(name="firefox")
+        chrome = Application.objects.create(name="chrome")
+        file.applications.add(firefox, chrome)
+        assert self.counts(firefox, chrome) == [1, 1]
+        file.applications.remove(chrome)
+        assert self.counts(firefox, chrome) == [1, 0]
+        file.applications.clear()
+        assert self.counts(firefox, chrome) == [0, 0]
+
+    def test_adding_and_removing_categories(self):
+        file = make_file(make_system())
+        logs = Category.objects.create(name="Logs")
+        file.categories.set([logs])
+        assert self.counts(logs) == [1]
+        file.categories.clear()
+        assert self.counts(logs) == [0]
+
+    def test_reverse_side_updates_counts(self):
+        system = make_system()
+        app = Application.objects.create(name="firefox")
+        category = Category.objects.create(name="Logs")
+        hosts, passwd = make_file(system, "etc/hosts"), make_file(system, "etc/passwd")
+        app.files.add(hosts, passwd)
+        category.files.add(hosts)
+        assert self.counts(app, category) == [2, 1]
+        app.files.remove(passwd)
+        category.files.clear()
+        assert self.counts(app, category) == [1, 0]
+
+    def test_saving_a_stale_object_keeps_the_count(self):
+        system = make_system()
+        app = Application.objects.create(name="firefox")
+        category = Category.objects.create(name="Logs")
+        file = make_file(system)
+        file.applications.add(app)
+        file.categories.add(category)
+        for obj in (system, app, category):
+            obj.description = "changed"
+            obj.save()
+        system, app, category = (
+            type(obj).objects.get(pk=obj.pk) for obj in (system, app, category)
+        )
+        assert [system.count, app.count, category.count] == [1, 1, 1]
+        assert system.description == "changed"
+
+    def test_resaving_a_file_without_moving_it_skips_the_recount(self, django_assert_num_queries):
+        file = make_file(make_system())
+        file.description = "changed"
+        # pre-save lookup of the old system, then the UPDATE
+        with django_assert_num_queries(2):
+            file.save()
