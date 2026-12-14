@@ -73,42 +73,35 @@ class SystemViewList(ListView):
 
 
 class FileAPIViewSet(viewsets.ModelViewSet):
-    """
-    API endpoint that allows users to be viewed or edited.
-    """
+    """List, create, update and delete files, highest rank first."""
 
     queryset = File.objects.all().order_by("-rank")
     serializer_class = FileSerializer
 
 
 class SystemAPIViewSet(viewsets.ModelViewSet):
-    """
-    API endpoint that allows users to b
-    """
+    """List, create, update and delete systems."""
 
     queryset = System.objects.all()
     serializer_class = SystemSerializer
 
 
 class CategoryAPIViewSet(viewsets.ModelViewSet):
-    """
-    API endpoint that allows users to b
-    """
+    """List, create, update and delete categories."""
 
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
 
 
 class ApplicationAPIViewSet(viewsets.ModelViewSet):
-    """
-    API endpoint that allows users to b
-    """
+    """List, create, update and delete applications."""
 
     queryset = Application.objects.all()
     serializer_class = ApplicationSerializer
 
 
 def csv_download(request):
+    """Return every file as a CSV attachment."""
     response = HttpResponse(content_type="text/csv")
     response["Content-Disposition"] = 'attachment; filename="filelist.csv"'
 

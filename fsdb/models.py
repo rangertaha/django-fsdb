@@ -35,6 +35,8 @@ EXTENSIONS = (
 
 
 class Subscriber(models.Model):
+    """A name and email address."""
+
     name = models.CharField(max_length=132, blank=True, null=True)
     email = models.CharField(max_length=132, blank=True, null=True, unique=True)
 
@@ -62,11 +64,14 @@ class CountedModel(models.Model):
         super().save(*args, **kwargs)
 
     def update_count(self) -> None:
+        """Recount this record's files and store the result in ``count``."""
         self.count = self.files.count()  # type: ignore[attr-defined]
         type(self)._default_manager.filter(pk=self.pk).update(count=self.count)
 
 
 class System(CountedModel):
+    """An operating system or platform that files belong to."""
+
     name = models.CharField(max_length=32, blank=True, null=True, unique=True)
     slug = models.SlugField(max_length=32, blank=True, null=True, unique=True)
     icon = models.CharField(max_length=32, choices=ICONS, blank=True, null=True)
@@ -78,6 +83,8 @@ class System(CountedModel):
 
 
 class Application(CountedModel):
+    """An application that uses or creates files."""
+
     name = models.CharField(max_length=32, blank=True, null=True, unique=True)
     version = models.CharField(max_length=32, blank=True, null=True)
     icon = models.CharField(max_length=32, choices=ICONS, blank=True, null=True)
@@ -89,6 +96,8 @@ class Application(CountedModel):
 
 
 class Category(CountedModel):
+    """A ranked group of files, such as logs or credentials."""
+
     rank = models.IntegerField(blank=True, null=True)
     slug = models.SlugField(max_length=32, blank=True, null=True, unique=True)
     name = models.CharField(max_length=32, blank=True, null=True, unique=True)
@@ -105,6 +114,8 @@ class Category(CountedModel):
 
 
 class File(models.Model):
+    """A file or directory path, with its rank, system, applications and categories."""
+
     rank = models.IntegerField(blank=True, null=True)
     type = models.CharField(max_length=48, choices=FILE_TYPES, blank=True, null=True)
     icon = models.CharField(max_length=32, choices=ICONS, blank=True, null=True)
