@@ -4,9 +4,11 @@ from .models import Application, Category, File, System
 
 
 class FileSerializer(serializers.HyperlinkedModelSerializer):
-    system = serializers.StringRelatedField(many=False)
-    applications = serializers.StringRelatedField(many=True)
-    categories = serializers.StringRelatedField(many=True)
+    system: serializers.StringRelatedField[System] = serializers.StringRelatedField()
+    applications: serializers.StringRelatedField[Application] = serializers.StringRelatedField(
+        many=True
+    )
+    categories: serializers.StringRelatedField[Category] = serializers.StringRelatedField(many=True)
 
     class Meta:
         model = File
