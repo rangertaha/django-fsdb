@@ -5,14 +5,51 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## [Unreleased]
 
+## [0.2.0] - 2026-12-13
 
-## 0.1.0 - 2026-12-13
+### Removed
+
+- `fsdb.get_version()` and `fsdb.__version_info__`. Use `fsdb.__version__` or
+  `importlib.metadata.version("django-fsdb")`.
+
+### Fixed
+
+- `fsdb.__version__` reported `0.0.1` in the 0.1.0 release.
+- `System`, `Application` and `Category` counts were stale: moving a file to
+  another system, deleting a file, or adding and removing applications or
+  categories (from either side) didn't update them.
+- Records without a name crashed `str()`, the admin and the CSV export, and a
+  second `System` or `Category` without a name failed on the unique slug.
+- `Application` showed `firefox:None` when it had no version; it now shows
+  `firefox`.
+- The file list never showed the system icon.
+- `/api/files/` didn't include the file's `path` and `name`, and couldn't set
+  them on create.
+- The example project's pages returned 500 on current Django.
+
+### Changed
+
+- Raised the floors to Django 5.2.20 and Django REST Framework 3.18.
+- Moved packaging from setuptools to hatchling, with dev tools in a uv
+  dependency group and a committed `uv.lock`.
+- `update_count()` uses a `COUNT` query and updates only the `count` column,
+  and saving a `System`, `Application` or `Category` no longer writes `count`,
+  so an object loaded earlier can't overwrite it.
+
+### Added
+
+- Sphinx docs on GitHub Pages, and a Read the Docs config.
+- CI for lint, format, mypy, tests over Python 3.12 to 3.14, pip-audit and the
+  docs build, plus CodeQL and Dependabot.
+
+## [0.1.0] - 2026-12-13
+
 ### Changed
 
 - Raised the minimum supported Python to 3.12 (per SPEC 0) and added Python
-  3.14 to the supported/tested versions; the CI matrix now covers 3.12–3.14.
+  3.14 to the supported/tested versions; the CI matrix now covers 3.12 to 3.14.
 - Pinned Django to the 5.2 LTS line (`Django>=5.2,<6.0`, supported until
   April 2028) and raised the Django REST Framework floor to 3.16
   (currently resolving to 3.17.x).
@@ -21,7 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Enabled the `django-stubs` mypy plugin so model fields type-check without
   per-field annotations.
 
-- Targeted Django 5.2+ and Python 3.10+ (previously Django 1.9 / Python 2).
+- Targeted Django 5.2 (previously Django 1.9 / Python 2).
 - Modernized the codebase to current Django APIs: `__str__` instead of
   `__unicode__`, `gettext_lazy`, `django.urls.re_path`/`path` instead of
   `django.conf.urls.url`, and a dedicated `FsdbConfig` app config.
@@ -81,3 +118,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Initial release: `System`, `Application`, `Category`, and `File` models with a
   Django admin, server-rendered list/detail views, a Django REST Framework API,
   and CSV export.
+
+[Unreleased]: https://github.com/rangertaha/django-fsdb/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/rangertaha/django-fsdb/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/rangertaha/django-fsdb/releases/tag/v0.1.0
