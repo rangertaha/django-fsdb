@@ -1,5 +1,5 @@
 from django.db import models
-from django.db.models.signals import post_save, pre_save
+from django.db.models.signals import m2m_changed, post_delete, post_save, pre_delete, pre_save
 from django.dispatch import receiver
 from django.template.defaultfilters import slugify
 from django.utils.translation import gettext_lazy as _
@@ -42,7 +42,31 @@ class Subscriber(models.Model):
         return self.name or self.email or ""
 
 
-class System(models.Model):
+class CountedModel(models.Model):
+    """Base for models with a cached ``count`` of their files."""
+
+    count: models.IntegerField
+
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        # count is owned by the signals below; a full save of an object loaded
+        # earlier would write back a stale value.
+        if self.pk is not None and not self._state.adding and kwargs.get("update_fields") is None:
+            kwargs["update_fields"] = [
+                f.name
+                for f in self._meta.concrete_fields
+                if not f.primary_key and f.name != "count"
+            ]
+        super().save(*args, **kwargs)
+
+    def update_count(self) -> None:
+        self.count = self.files.count()  # type: ignore[attr-defined]
+        type(self)._default_manager.filter(pk=self.pk).update(count=self.count)
+
+
+class System(CountedModel):
     name = models.CharField(max_length=32, blank=True, null=True, unique=True)
     slug = models.SlugField(max_length=32, blank=True, null=True, unique=True)
     icon = models.CharField(max_length=32, choices=ICONS, blank=True, null=True)
@@ -52,12 +76,8 @@ class System(models.Model):
     def __str__(self) -> str:
         return self.name or ""
 
-    def update_count(self):
-        self.count = len(self.files.all())
-        self.save()
 
-
-class Application(models.Model):
+class Application(CountedModel):
     name = models.CharField(max_length=32, blank=True, null=True, unique=True)
     version = models.CharField(max_length=32, blank=True, null=True)
     icon = models.CharField(max_length=32, choices=ICONS, blank=True, null=True)
@@ -67,12 +87,8 @@ class Application(models.Model):
     def __str__(self) -> str:
         return ":".join(part for part in (self.name, self.version) if part)
 
-    def update_count(self):
-        self.count = len(self.files.all())
-        self.save()
 
-
-class Category(models.Model):
+class Category(CountedModel):
     rank = models.IntegerField(blank=True, null=True)
     slug = models.SlugField(max_length=32, blank=True, null=True, unique=True)
     name = models.CharField(max_length=32, blank=True, null=True, unique=True)
@@ -86,10 +102,6 @@ class Category(models.Model):
 
     def __str__(self) -> str:
         return self.name or ""
-
-    def update_count(self):
-        self.count = len(self.files.all())
-        self.save()
 
 
 class File(models.Model):
@@ -119,11 +131,66 @@ class File(models.Model):
         return self.path or self.name or ""
 
 
+def _update_counts(model, pks):
+    for obj in model.objects.filter(pk__in=pks):
+        obj.update_count()
+
+
+@receiver(pre_save, sender=File)
+def remember_previous_system(sender, instance, **kwargs):
+    instance._previous_system_id = (
+        File.objects.filter(pk=instance.pk).values_list("system_id", flat=True).first()
+        if instance.pk
+        else None
+    )
+
+
 @receiver(post_save, sender=File)
-def update_system_count(sender, **kwargs):
-    file = kwargs["instance"]
-    if file.system is not None:
-        file.system.update_count()
+def update_system_count(sender, instance, created, **kwargs):
+    previous = getattr(instance, "_previous_system_id", None)
+    if not created and previous == instance.system_id:
+        return
+    _update_counts(System, {previous, instance.system_id} - {None})
+
+
+@receiver(pre_delete, sender=File)
+def remember_file_relations(sender, instance, **kwargs):
+    instance._related_pks = (
+        list(instance.applications.values_list("pk", flat=True)),
+        list(instance.categories.values_list("pk", flat=True)),
+    )
+
+
+@receiver(post_delete, sender=File)
+def update_counts_after_delete(sender, instance, **kwargs):
+    if instance.system_id is not None:
+        _update_counts(System, [instance.system_id])
+    applications, categories = getattr(instance, "_related_pks", ([], []))
+    _update_counts(Application, applications)
+    _update_counts(Category, categories)
+
+
+def _relation_changed(model, related):
+    def handler(sender, instance, action, reverse, pk_set, **kwargs):
+        if reverse:
+            # instance is an Application or Category.
+            if action.startswith("post_"):
+                instance.update_count()
+            return
+        if action == "pre_clear":
+            instance._cleared_pks = list(getattr(instance, related).values_list("pk", flat=True))
+        elif action == "post_clear":
+            _update_counts(model, instance.__dict__.pop("_cleared_pks", []))
+        elif action in ("post_add", "post_remove"):
+            _update_counts(model, pk_set or [])
+
+    return handler
+
+
+update_application_counts = _relation_changed(Application, "applications")
+update_category_counts = _relation_changed(Category, "categories")
+m2m_changed.connect(update_application_counts, sender=File.applications.through)
+m2m_changed.connect(update_category_counts, sender=File.categories.through)
 
 
 @receiver(pre_save, sender=System)
