@@ -15,6 +15,8 @@ class FileSerializer(serializers.HyperlinkedModelSerializer):
         fields = (
             "rank",
             "type",
+            "path",
+            "name",
             "system",
             "applications",
             "categories",

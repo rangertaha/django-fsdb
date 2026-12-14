@@ -32,6 +32,8 @@ class TestFileEndpoint:
         assert response.status_code == 200
         (record,) = response.json()
         assert record["rank"] == 5
+        assert record["path"] == "etc/hosts"
+        assert record["name"] == "hosts"
         assert record["system"] == "Linux"
         assert record["applications"] == ["firefox:1.0"]
         assert record["categories"] == ["Config"]
@@ -42,6 +44,13 @@ class TestFileEndpoint:
         file = File.objects.get()
         assert file.system is None
         assert file.rank == 3
+
+    def test_create_with_path_and_name(self, client):
+        response = client.post("/api/files/", {"path": "etc/passwd", "name": "passwd"})
+        assert response.status_code == 201
+        assert response.json()["path"] == "etc/passwd"
+        file = File.objects.get()
+        assert (file.path, file.name) == ("etc/passwd", "passwd")
 
     def test_list_is_ordered_by_rank_descending(self, client, catalog):
         low = File.objects.create(system=catalog["system"], path="etc/passwd", rank=1)
